@@ -67,7 +67,7 @@
     flex-wrap:wrap;
     gap:14px;
     align-items:flex-end;
-    justify-content:space-between;
+    justify-space:between;
     padding-bottom:22px;
     border-bottom:1px solid var(--rule);
     margin-bottom:28px;
@@ -540,9 +540,9 @@
 
   const TROY_OZ_G = 31.1034768;
   const METALS = [
-    { key:"au", cc:"XAU", ap:"XAU", name:"Золото",  symbol:"Au", cls:"au", fine:".999" },
-    { key:"ag", cc:"XAG", ap:"XAG", name:"Срібло",  symbol:"Ag", cls:"ag", fine:".999" },
-    { key:"pt", cc:"XPT", ap:"XPT", name:"Платина", symbol:"Pt", cls:"pt", fine:".9995" }
+    { key:"au", cc:"XAU", ap:"XAU", name:"Золото",  symbol:"Au", cls:"au", fine:".999", isMetal: true },
+    { key:"ag", cc:"XAG", ap:"XAG", name:"Срібло",  symbol:"Ag", cls:"ag", fine:".999", isMetal: true },
+    { key:"pt", cc:"XPT", ap:"XPT", name:"Платина", symbol:"Pt", cls:"pt", fine:".9995", isMetal: true }
   ];
   const PROBA = {
     au: [375, 500, 585, 750, 916, 999],
@@ -658,13 +658,19 @@
     const row = state.nbu && state.nbu.byCC[cc];
     if (!row) return null;
     const units = row.units || 1;
-    return row.rate / units; // UAH per gram
+    const m = METALS.find((x) => x.cc === cc);
+    const isMetal = m ? m.isMetal : (cc === 'XAU' || cc === 'XAG' || cc === 'XPT');
+    const rawRate = row.rate / units; 
+    return isMetal ? (rawRate / TROY_OZ_G) : rawRate; // UAH per gram for metals
   }
   function nbuPrevGramRate(cc) {
     const row = state.nbu && state.nbu.prevByCC && state.nbu.prevByCC[cc];
     if (!row) return null;
     const units = row.units || 1;
-    return row.rate / units;
+    const m = METALS.find((x) => x.cc === cc);
+    const isMetal = m ? m.isMetal : (cc === 'XAU' || cc === 'XAG' || cc === 'XPT');
+    const rawRate = row.rate / units;
+    return isMetal ? (rawRate / TROY_OZ_G) : rawRate;
   }
   function worldOzUSD(ap) {
     const row = state.world && state.world[ap];
