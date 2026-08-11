@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Метали · Ціни на золото, срібло, платину</title>
+<meta name="description" content="Офіційні ціни НБУ на банківські метали та світові біржові котирування — довідник для ювеліра.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#17140f;
+    --bg-panel:#211d17;
+    --bg-panel-2:#1c1911;
+    --paper:#ede6d8;
+    --paper-dim:#b3a996;
+    --paper-faint:#867c6b;
+    --rule:#3a3226;
+    --rule-soft:#2a2519;
+    --up:#7c9a68;
+    --down:#b5674a;
+
+    --au-1:#f2d489; --au-2:#c6a14d; --au-3:#7a5c1e;
+    --ag-1:#e7eaec; --ag-2:#a9b0b6; --ag-3:#565c60;
+    --pt-1:#e9e4d6; --pt-2:#c9c2b0; --pt-3:#726c5c;
+
+    --radius:14px;
+    --disp:'Fraunces', serif;
+    --body:'IBM Plex Sans', system-ui, sans-serif;
+    --mono:'IBM Plex Mono', ui-monospace, monospace;
+    color-scheme: dark;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #221d15 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #1c2018 0%, transparent 55%),
+      var(--bg);
+    color:var(--paper);
+    font-family:var(--body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{ color:inherit; }
+  button{ font-family:inherit; }
+  ::selection{ background:var(--au-2); color:#1a1608; }
+
+  :focus-visible{
+    outline:2px solid var(--au-1);
+    outline-offset:3px;
+    border-radius:4px;
+  }
+
+  .wrap{
+    max-width:920px;
+    margin:0 auto;
+    padding:28px 18px 64px;
+  }
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    align-items:flex-end;
+    justify-content:space-between;
+    padding-bottom:22px;
+    border-bottom:1px solid var(--rule);
+    margin-bottom:28px;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--au-2);
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:var(--disp);
+    font-weight:600;
+    font-optical-sizing:auto;
+    font-size:clamp(28px,5.4vw,40px);
+    line-height:1.05;
+    margin:0;
+    color:var(--paper);
+  }
+  h1 em{
+    font-style:italic;
+    color:var(--au-1);
+  }
+  .status{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:8px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--paper-dim);
+    text-align:right;
+  }
+  .status .dot{
+    display:inline-block;
+    width:6px;height:6px;border-radius:50%;
+    background:var(--up);
+    margin-right:6px;
+    box-shadow:0 0 0 3px rgba(124,154,104,.18);
+  }
+  .status.stale .dot{ background:var(--down); box-shadow:0 0 0 3px rgba(181,103,74,.18); }
+  #refreshBtn{
+    background:var(--bg-panel);
+    border:1px solid var(--rule);
+    color:var(--paper);
+    font-size:12px;
+    font-family:var(--mono);
+    padding:7px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  #refreshBtn:hover{ border-color:var(--au-2); background:var(--bg-panel-2); }
+  #refreshBtn:disabled{ opacity:.5; cursor:default; }
+  #refreshBtn .spin{ display:inline-block; }
+  #refreshBtn.loading .spin{ animation: spin .8s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  /* ---------- Hero ingot cards ---------- */
+  .ingots{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin-bottom:34px;
+  }
+  @media (max-width:640px){
+    .ingots{ grid-template-columns:1fr; }
+  }
+  .ingot{
+    position:relative;
+    border-radius:var(--radius);
+    padding:18px 16px 16px;
+    background:var(--bg-panel);
+    border:1px solid var(--rule);
+    overflow:hidden;
+    opacity:0;
+    transform:translateY(8px);
+    animation:rise .5s ease forwards;
+  }
+  .ingot:nth-child(1){ animation-delay:.03s; }
+  .ingot:nth-child(2){ animation-delay:.11s; }
+  .ingot:nth-child(3){ animation-delay:.19s; }
+  @keyframes rise{ to{ opacity:1; transform:none; } }
+  @media (prefers-reduced-motion:reduce){
+    .ingot{ animation:none; opacity:1; transform:none; }
+    #refreshBtn.loading .spin{ animation:none; }
+  }
+  .ingot::before{
+    content:"";
+    position:absolute; inset:0;
+    opacity:.16;
+    background:
+      repeating-linear-gradient(115deg, rgba(255,255,255,.55) 0 1px, transparent 1px 7px);
+    mix-blend-mode:overlay;
+    pointer-events:none;
+  }
+  .ingot::after{
+    content:"";
+    position:absolute; inset:5px;
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:calc(var(--radius) - 5px);
+    pointer-events:none;
+  }
+  .ingot.au{ background:linear-gradient(150deg,#2a2313 0%, var(--bg-panel) 46%); }
+  .ingot.ag{ background:linear-gradient(150deg,#22262a 0%, var(--bg-panel) 46%); }
+  .ingot.pt{ background:linear-gradient(150deg,#26251d 0%, var(--bg-panel) 46%); }
+
+  .ingot-top{
+    display:flex; align-items:flex-start; justify-content:space-between;
+    position:relative; z-index:1;
+  }
+  .symbol{
+    font-family:var(--disp);
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:.01em;
+  }
+  .ingot.au .symbol{ color:var(--au-1); }
+  .ingot.ag .symbol{ color:var(--ag-1); }
+  .ingot.pt .symbol{ color:var(--pt-1); }
+  .fine{
+    font-family:var(--mono);
+    font-size:10px;
+    color:var(--paper-faint);
+    border:1px solid var(--rule);
+    border-radius:4px;
+    padding:2px 5px;
+    margin-top:3px;
+    display:inline-block;
+  }
+  .metal-name{
+    font-size:13px;
+    color:var(--paper-dim);
+    margin:2px 0 14px;
+    position:relative; z-index:1;
+  }
+  .price-row{ position:relative; z-index:1; }
+  .price-main{
+    font-family:var(--mono);
+    font-weight:600;
+    font-size:clamp(22px,4.4vw,27px);
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-.01em;
+  }
+  .price-unit{
+    font-size:12px;
+    color:var(--paper-dim);
+    font-weight:400;
+  }
+  .delta{
+    margin-top:8px;
+    font-family:var(--mono);
+    font-size:12px;
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:2px 7px;
+    border-radius:999px;
+    background:rgba(255,255,255,.05);
+  }
+  .delta.up{ color:var(--up); }
+  .delta.down{ color:var(--down); }
+  .delta.flat{ color:var(--paper-faint); }
+  .ingot .skeleton{ color:var(--paper-faint); }
+
+  /* ---------- Panels ---------- */
+  .panel{
+    background:var(--bg-panel);
+    border:1px solid var(--rule);
+    border-radius:var(--radius);
+    padding:20px 20px 22px;
+    margin-bottom:18px;
+  }
+  .panel h2{
+    font-family:var(--disp);
+    font-weight:600;
+    font-size:19px;
+    margin:0 0 3px;
+    color:var(--paper);
+  }
+  .panel .sub{
+    font-size:12.5px;
+    color:var(--paper-dim);
+    margin:0 0 16px;
+  }
+  .panel .note{
+    font-size:12px;
+    color:var(--paper-faint);
+    margin-top:12px;
+  }
+
+  table.data{
+    width:100%;
+    border-collapse:collapse;
+    font-family:var(--mono);
+    font-size:13px;
+  }
+  table.data th{
+    text-align:right;
+    font-weight:500;
+    color:var(--paper-faint);
+    font-size:11px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    padding:0 0 8px;
+    border-bottom:1px solid var(--rule);
+  }
+  table.data th:first-child, table.data td:first-child{ text-align:left; }
+  table.data td{
+    padding:10px 0;
+    border-bottom:1px solid var(--rule-soft);
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+  }
+  table.data tr:last-child td{ border-bottom:none; }
+  table.data td.metal-cell{
+    font-family:var(--body);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .swatch{ width:9px; height:9px; border-radius:3px; flex:none; }
+  .swatch.au{ background:linear-gradient(135deg,var(--au-1),var(--au-3)); }
+  .swatch.ag{ background:linear-gradient(135deg,var(--ag-1),var(--ag-3)); }
+  .swatch.pt{ background:linear-gradient(135deg,var(--pt-1),var(--pt-3)); }
+
+  /* comparison */
+  .cmp-row{
+    display:grid;
+    grid-template-columns:70px 1fr auto;
+    align-items:center;
+    gap:12px;
+    padding:11px 0;
+    border-bottom:1px solid var(--rule-soft);
+  }
+  .cmp-row:last-child{ border-bottom:none; }
+  .cmp-label{
+    font-size:13px;
+    display:flex; align-items:center; gap:7px;
+  }
+  .cmp-bar-track{
+    position:relative;
+    height:8px;
+    background:var(--rule-soft);
+    border-radius:999px;
+    overflow:hidden;
+  }
+  .cmp-bar-fill{
+    position:absolute; top:0; bottom:0; left:0;
+    border-radius:999px;
+    background:var(--au-2);
+    transition:width .5s ease;
+  }
+  .cmp-figs{
+    font-family:var(--mono);
+    font-size:12.5px;
+    text-align:right;
+    white-space:nowrap;
+  }
+  .cmp-figs .pct{ font-weight:600; }
+  .cmp-figs .pct.up{ color:var(--up); }
+  .cmp-figs .pct.down{ color:var(--down); }
+
+  /* ---------- Calculator ---------- */
+  .calc-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px 14px;
+  }
+  @media (max-width:520px){ .calc-grid{ grid-template-columns:1fr; } }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--paper-dim);
+  }
+  .field select, .field input[type=number]{
+    background:var(--bg);
+    border:1px solid var(--rule);
+    color:var(--paper);
+    border-radius:8px;
+    padding:9px 10px;
+    font-family:var(--mono);
+    font-size:14px;
+    width:100%;
+  }
+  .field select:focus, .field input:focus{ border-color:var(--au-2); }
+  .basis-toggle{
+    display:flex;
+    border:1px solid var(--rule);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .basis-toggle button{
+    flex:1;
+    background:var(--bg);
+    color:var(--paper-dim);
+    border:none;
+    padding:9px 8px;
+    font-size:12.5px;
+    font-family:var(--body);
+    cursor:pointer;
+  }
+  .basis-toggle button.active{
+    background:var(--au-2);
+    color:#1a1608;
+    font-weight:600;
+  }
+
+  .calc-result{
+    margin-top:18px;
+    background:var(--bg);
+    border:1px dashed var(--rule);
+    border-radius:10px;
+    padding:16px 18px;
+  }
+  .calc-line{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:13px; color:var(--paper-dim);
+    padding:5px 0;
+  }
+  .calc-line .v{ font-family:var(--mono); color:var(--paper); font-variant-numeric:tabular-nums; }
+  .calc-line.total{
+    border-top:1px solid var(--rule);
+    margin-top:6px;
+    padding-top:12px;
+    font-size:15px;
+    color:var(--paper);
+  }
+  .calc-line.total .v{ font-size:21px; font-weight:600; color:var(--au-1); }
+
+  footer{
+    margin-top:30px;
+    padding-top:18px;
+    border-top:1px solid var(--rule);
+    font-size:11.5px;
+    color:var(--paper-faint);
+    display:flex; flex-wrap:wrap; gap:6px 16px; justify-content:space-between;
+  }
+  footer a{ color:var(--paper-dim); text-decoration:underline; text-decoration-color:var(--rule); text-underline-offset:2px; }
+  footer a:hover{ color:var(--au-1); }
+
+  .err-banner{
+    font-size:12.5px;
+    color:var(--down);
+    background:rgba(181,103,74,.08);
+    border:1px solid rgba(181,103,74,.3);
+    border-radius:8px;
+    padding:9px 12px;
+    margin-bottom:14px;
+    display:none;
+  }
+  .err-banner.show{ display:block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <p class="eyebrow">Довідник ювеліра</p>
+      <h1>Ціни на <em>дорогоцінні метали</em></h1>
+    </div>
+    <div class="status" id="statusBox">
+      <span><span class="dot"></span><span id="statusText">оновлення…</span></span>
+      <button id="refreshBtn" type="button" aria-label="Оновити ціни">
+        <span class="spin">⟳</span> оновити
+      </button>
+    </div>
+  </header>
+
+  <div class="err-banner" id="errBanner"></div>
+
+  <!-- Hero ingot cards -->
+  <section class="ingots" id="ingots" aria-label="Ціна за грам">
+    <!-- filled by JS -->
+  </section>
+
+  <!-- Ukraine official -->
+  <section class="panel">
+    <h2>Україна · офіційно (НБУ)</h2>
+    <p class="sub" id="nbuSub">Облікова ціна банківських металів, Національний банк України</p>
+    <table class="data" id="nbuTable">
+      <thead>
+        <tr><th>Метал</th><th>₴ / г</th><th>₴ / тр. унцію</th></tr>
+      </thead>
+      <tbody id="nbuBody"></tbody>
+    </table>
+    <p class="note">Джерело: bank.gov.ua — офіційний відкритий API НБУ. Ціна встановлюється на банківські метали проби .999+ і є базовим орієнтиром, а не роздрібною ціною виробу.</p>
+  </section>
+
+  <!-- World -->
+  <section class="panel">
+    <h2>Світові ціни</h2>
+    <p class="sub">Біржові спот-котирування, у доларах США</p>
+    <table class="data" id="worldTable">
+      <thead>
+        <tr><th>Метал</th><th>$ / тр. унцію</th><th>$ / г</th></tr>
+      </thead>
+      <tbody id="worldBody"></tbody>
+    </table>
+    <p class="note" id="worldNote">Джерело: gold-api.com (дані COMEX / LBMA).</p>
+  </section>
+
+  <!-- Comparison -->
+  <section class="panel">
+    <h2>Порівняння</h2>
+    <p class="sub">Ціна НБУ відносно світової (перерахованої в грн за курсом НБУ)</p>
+    <div id="cmpBody"></div>
+    <p class="note" id="cmpNote"></p>
+  </section>
+
+  <!-- Calculator -->
+  <section class="panel">
+    <h2>Калькулятор орієнтовної вартості</h2>
+    <p class="sub">Швидка прикидка вартості металу в виробі — для орієнтиру під час оцінки замовлення</p>
+
+    <div class="calc-grid">
+      <div class="field">
+        <label for="calcMetal">Метал</label>
+        <select id="calcMetal">
+          <option value="au">Золото (Au)</option>
+          <option value="ag">Срібло (Ag)</option>
+          <option value="pt">Платина (Pt)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="calcProba">Проба</label>
+        <select id="calcProba"></select>
+      </div>
+      <div class="field">
+        <label for="calcWeight">Вага виробу, г</label>
+        <input type="number" id="calcWeight" min="0" step="0.01" value="5" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="calcMarkup">Націнка (робота + прибуток), %</label>
+        <input type="number" id="calcMarkup" min="0" step="1" value="40" inputmode="decimal">
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>База ціни металу</label>
+        <div class="basis-toggle" role="group" aria-label="База ціни">
+          <button type="button" id="basisNbu" class="active">НБУ, офіційна</button>
+          <button type="button" id="basisWorld">Світова, у ₴</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-result">
+      <div class="calc-line"><span>Ціна за грам (обрана база)</span><span class="v" id="calcRate">—</span></div>
+      <div class="calc-line"><span>Чиста вага металу (вага × проба)</span><span class="v" id="calcFine">—</span></div>
+      <div class="calc-line"><span>Вартість металу у виробі</span><span class="v" id="calcMetalCost">—</span></div>
+      <div class="calc-line total"><span>Орієнтовна ціна (з націнкою)</span><span class="v" id="calcTotal">—</span></div>
+    </div>
+    <p class="note">Без урахування вставок, додаткових робіт та податків — лише вартість металу з націнкою.</p>
+  </section>
+
+  <footer>
+    <span id="footTimestamp">—</span>
+    <span>Дані: <a href="https://bank.gov.ua/" target="_blank" rel="noopener">bank.gov.ua</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">gold-api.com</a></span>
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const TROY_OZ_G = 31.1034768;
+  const METALS = [
+    { key:"au", cc:"XAU", ap:"XAU", name:"Золото",  symbol:"Au", cls:"au", fine:".999" },
+    { key:"ag", cc:"XAG", ap:"XAG", name:"Срібло",  symbol:"Ag", cls:"ag", fine:".999" },
+    { key:"pt", cc:"XPT", ap:"XPT", name:"Платина", symbol:"Pt", cls:"pt", fine:".9995" }
+  ];
+  const PROBA = {
+    au: [375, 500, 585, 750, 916, 999],
+    ag: [800, 875, 925, 960, 999],
+    pt: [850, 900, 950, 999]
+  };
+  const NBU_ENDPOINTS = [
+    (q) => "/api/nbu" + q,
+    (q) => "https://bank.gov.ua/NBUStatService/v1/statdirectory/exchangenew?json" + q.replace("?", "&")
+  ];
+  const REFRESH_MS = 5 * 60 * 1000;
+  const CACHE_KEY = "pm_ua_cache_v1";
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n, d = 2) => Number(n).toLocaleString("uk-UA", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  let state = {
+    nbu: null,        // { byCC: {XAU:{rate,units,exchangedate}, ...}, prevByCC: {...}, fetchedAt }
+    world: null,       // { XAU:{price,updatedAt}, ... , fetchedAt }
+    lastGood: null,    // timestamp of last fully successful refresh
+  };
+
+  // ---------- fetch helpers ----------
+  async function fetchJSON(url) {
+    const res = await fetch(url, { mode: "cors", cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status + " " + url);
+    return res.json();
+  }
+
+  async function fetchNBUDate(dateStr) {
+    const q = dateStr ? ("?date=" + dateStr) : "?";
+    let lastErr;
+    for (const build of NBU_ENDPOINTS) {
+      try {
+        const data = await fetchJSON(build(q));
+        if (Array.isArray(data) && data.length) return data;
+        lastErr = new Error("empty NBU payload");
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error("NBU unreachable");
+  }
+
+  function prevBusinessDate(d) {
+    const day = d.getDay(); // 0 Sun .. 6 Sat
+    const back = day === 1 ? 3 : day === 0 ? 2 : 1;
+    const p = new Date(d);
+    p.setDate(p.getDate() - back);
+    const y = p.getFullYear(), m = String(p.getMonth() + 1).padStart(2, "0"), dd = String(p.getDate()).padStart(2, "0");
+    return `${y}${m}${dd}`;
+  }
+
+  function pickByCC(arr) {
+    const map = {};
+    for (const row of arr) if (row && row.cc) map[row.cc] = row;
+    return map;
+  }
+
+  async function loadNBU() {
+    const today = await fetchNBUDate(null);
+    const byCC = pickByCC(today);
+    let prevByCC = {};
+    try {
+      const prevDateStr = prevBusinessDate(new Date());
+      const prev = await fetchNBUDate(prevDateStr);
+      prevByCC = pickByCC(prev);
+    } catch (e) { /* delta becomes n/a, non-fatal */ }
+    return { byCC, prevByCC, fetchedAt: Date.now() };
+  }
+
+  async function loadWorld() {
+    const settled = await Promise.allSettled(
+      METALS.map((m) => fetchJSON(`https://api.gold-api.com/price/${m.ap}`))
+    );
+    const map = {};
+    let anyOk = false;
+    METALS.forEach((m, i) => {
+      const r = settled[i];
+      if (r.status === "fulfilled") { map[m.ap] = r.value; anyOk = true; }
+    });
+    if (!anyOk) throw new Error("world prices unreachable");
+    return { ...map, fetchedAt: Date.now() };
+  }
+
+  // ---------- cache ----------
+  function saveCache() {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ nbu: state.nbu, world: state.world }));
+    } catch (e) { /* storage unavailable, ignore */ }
+  }
+  function loadCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.nbu) state.nbu = parsed.nbu;
+      if (parsed.world) state.world = parsed.world;
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---------- rendering ----------
+  function setStatus(text, stale) {
+    $("statusText").textContent = text;
+    $("statusBox").classList.toggle("stale", !!stale);
+  }
+  function showError(msg) {
+    const el = $("errBanner");
+    if (!msg) { el.classList.remove("show"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+
+  function nbuGramRate(cc) {
+    const row = state.nbu && state.nbu.byCC[cc];
+    if (!row) return null;
+    const units = row.units || 1;
+    return row.rate / units; // UAH per gram
+  }
+  function nbuPrevGramRate(cc) {
+    const row = state.nbu && state.nbu.prevByCC && state.nbu.prevByCC[cc];
+    if (!row) return null;
+    const units = row.units || 1;
+    return row.rate / units;
+  }
+  function worldOzUSD(ap) {
+    const row = state.world && state.world[ap];
+    return row ? Number(row.price) : null;
+  }
+  function usdUahRate() {
+    const row = state.nbu && state.nbu.byCC["USD"];
+    if (!row) return null;
+    return row.rate / (row.units || 1);
+  }
+
+  function renderIngots() {
+    const box = $("ingots");
+    box.innerHTML = "";
+    for (const m of METALS) {
+      const gram = nbuGramRate(m.cc);
+      const prevGram = nbuPrevGramRate(m.cc);
+      let deltaHTML = `<span class="delta flat">н/д за попередній день</span>`;
+      if (gram != null && prevGram != null && prevGram !== 0) {
+        const pct = ((gram - prevGram) / prevGram) * 100;
+        const dir = pct > 0.005 ? "up" : pct < -0.005 ? "down" : "flat";
+        const arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "•";
+        deltaHTML = `<span class="delta ${dir}">${arrow} ${fmt(Math.abs(pct), 2)}% за добу</span>`;
+      }
+      const card = document.createElement("div");
+      card.className = `ingot ${m.cls}`;
+      card.innerHTML = `
+        <div class="ingot-top">
+          <div>
+            <div class="symbol">${m.symbol}</div>
+            <div class="fine">проба ${m.fine}</div>
+          </div>
+        </div>
+        <div class="metal-name">${m.name}, НБУ</div>
+        <div class="price-row">
+          <span class="price-main">${gram != null ? fmt(gram, 0) : '<span class="skeleton">…</span>'}</span>
+          <span class="price-unit"> ₴/г</span>
+        </div>
+        ${deltaHTML}
+      `;
+      box.appendChild(card);
+    }
+  }
+
+  function renderNBUTable() {
+    const tbody = $("nbuBody");
+    tbody.innerHTML = "";
+    for (const m of METALS) {
+      const row = state.nbu && state.nbu.byCC[m.cc];
+      const gram = nbuGramRate(m.cc);
+      const oz = gram != null ? gram * TROY_OZ_G : null;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="metal-cell"><span class="swatch ${m.cls}"></span>${m.name}</td>
+        <td>${gram != null ? fmt(gram, 2) : "—"}</td>
+        <td>${oz != null ? fmt(oz, 2) : "—"}</td>
+      `;
+      tbody.appendChild(tr);
+      if (row && row.exchangedate) $("nbuSub").textContent = `Облікова ціна банківських металів на ${row.exchangedate}`;
+    }
+  }
+
+  function renderWorldTable() {
+    const tbody = $("worldBody");
+    tbody.innerHTML = "";
+    let newest = 0;
+    for (const m of METALS) {
+      const oz = worldOzUSD(m.ap);
+      const gram = oz != null ? oz / TROY_OZ_G : null;
+      const row = state.world && state.world[m.ap];
+      if (row && row.updatedAt) newest = Math.max(newest, Date.parse(row.updatedAt) || 0);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="metal-cell"><span class="swatch ${m.cls}"></span>${m.name}</td>
+        <td>${oz != null ? fmt(oz, 2) : "—"}</td>
+        <td>${gram != null ? fmt(gram, 2) : "—"}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    if (newest) {
+      const d = new Date(newest);
+      $("worldNote").textContent = `Джерело: gold-api.com (дані COMEX / LBMA). Оновлено ${d.toLocaleString("uk-UA")}.`;
+    }
+  }
+
+  function renderComparison() {
+    const box = $("cmpBody");
+    box.innerHTML = "";
+    const usdUah = usdUahRate();
+    let maxAbsPct = 1;
+    const rows = METALS.map((m) => {
+      const nbu = nbuGramRate(m.cc);
+      const ozUSD = worldOzUSD(m.ap);
+      const worldGramUAH = (ozUSD != null && usdUah != null) ? (ozUSD / TROY_OZ_G) * usdUah : null;
+      let pct = null;
+      if (nbu != null && worldGramUAH) pct = ((nbu - worldGramUAH) / worldGramUAH) * 100;
+      if (pct != null) maxAbsPct = Math.max(maxAbsPct, Math.abs(pct));
+      return { m, nbu, worldGramUAH, pct };
+    });
+    for (const r of rows) {
+      const dir = r.pct == null ? "flat" : r.pct > 0.05 ? "up" : r.pct < -0.05 ? "down" : "flat";
+      const width = r.pct == null ? 0 : Math.min(100, (Math.abs(r.pct) / maxAbsPct) * 100);
+      const row = document.createElement("div");
+      row.className = "cmp-row";
+      row.innerHTML = `
+        <div class="cmp-label"><span class="swatch ${r.m.cls}"></span>${r.m.symbol}</div>
+        <div class="cmp-bar-track"><div class="cmp-bar-fill" style="width:${width}%; background:${dir === "down" ? "var(--down)" : "var(--au-2)"}"></div></div>
+        <div class="cmp-figs">
+          ${r.pct == null ? "н/д" : `<span class="pct ${dir}">${r.pct > 0 ? "+" : ""}${fmt(r.pct, 1)}%</span>`}
+          <br><span style="color:var(--paper-faint)">${r.worldGramUAH != null ? fmt(r.worldGramUAH, 0) + " ₴/г світова" : ""}</span>
+        </div>
+      `;
+      box.appendChild(row);
+    }
+    $("cmpNote").textContent = usdUah
+      ? `Перерахунок за офіційним курсом НБУ: 1 USD ≈ ${fmt(usdUah, 2)} ₴. Додатне значення — ціна НБУ вища за світову.`
+      : "Курс USD/₴ від НБУ тимчасово недоступний — порівняння неповне.";
+  }
+
+  // ---------- calculator ----------
+  function fillProbaOptions() {
+    const metal = $("calcMetal").value;
+    const sel = $("calcProba");
+    sel.innerHTML = "";
+    for (const p of PROBA[metal]) {
+      const opt = document.createElement("option");
+      opt.value = p;
+      opt.textContent = p;
+      sel.appendChild(opt);
+    }
+    // sensible default: middle-ish common proba
+    const def = { au: 585, ag: 925, pt: 950 }[metal];
+    if (def && PROBA[metal].includes(def)) sel.value = def;
+  }
+
+  let calcBasis = "nbu";
+  function currentCalcRate() {
+    const metal = $("calcMetal").value;
+    const m = METALS.find((x) => x.key === metal);
+    if (!m) return null;
+    if (calcBasis === "nbu") return nbuGramRate(m.cc);
+    const oz = worldOzUSD(m.ap);
+    const usdUah = usdUahRate();
+    return (oz != null && usdUah != null) ? (oz / TROY_OZ_G) * usdUah : null;
+  }
+
+  function runCalc() {
+    const rate = currentCalcRate();
+    const weight = parseFloat($("calcWeight").value) || 0;
+    const markup = parseFloat($("calcMarkup").value) || 0;
+    const proba = parseInt($("calcProba").value, 10) || 0;
+    const fineWeight = weight * (proba / 1000);
+    const metalCost = rate != null ? fineWeight * rate : null;
+    const total = metalCost != null ? metalCost * (1 + markup / 100) : null;
+
+    $("calcRate").textContent = rate != null ? `${fmt(rate, 2)} ₴/г` : "немає даних";
+    $("calcFine").textContent = `${fmt(fineWeight, 3)} г`;
+    $("calcMetalCost").textContent = metalCost != null ? `${fmt(metalCost, 2)} ₴` : "—";
+    $("calcTotal").textContent = total != null ? `${fmt(total, 2)} ₴` : "—";
+  }
+
+  function initCalculator() {
+    fillProbaOptions();
+    $("calcMetal").addEventListener("change", () => { fillProbaOptions(); runCalc(); });
+    $("calcProba").addEventListener("change", runCalc);
+    $("calcWeight").addEventListener("input", runCalc);
+    $("calcMarkup").addEventListener("input", runCalc);
+    $("basisNbu").addEventListener("click", () => { calcBasis = "nbu"; $("basisNbu").classList.add("active"); $("basisWorld").classList.remove("active"); runCalc(); });
+    $("basisWorld").addEventListener("click", () => { calcBasis = "world"; $("basisWorld").classList.add("active"); $("basisNbu").classList.remove("active"); runCalc(); });
+    runCalc();
+  }
+
+  // ---------- orchestration ----------
+  function renderAll() {
+    renderIngots();
+    renderNBUTable();
+    renderWorldTable();
+    renderComparison();
+    runCalc();
+  }
+
+  function updateTimestamp() {
+    if (!state.lastGood) return;
+    const d = new Date(state.lastGood);
+    $("footTimestamp").textContent = `Оновлено ${d.toLocaleString("uk-UA")} · автооновлення кожні 5 хв`;
+  }
+
+  async function refreshAll(isManual) {
+    const btn = $("refreshBtn");
+    btn.disabled = true;
+    btn.classList.add("loading");
+    setStatus("оновлення…", false);
+
+    const [nbuRes, worldRes] = await Promise.allSettled([loadNBU(), loadWorld()]);
+
+    let errors = [];
+    if (nbuRes.status === "fulfilled") state.nbu = nbuRes.value;
+    else errors.push("НБУ");
+    if (worldRes.status === "fulfilled") state.world = worldRes.value;
+    else errors.push("світові котирування");
+
+    if (errors.length === 0) {
+      state.lastGood = Date.now();
+      saveCache();
+      setStatus("дані актуальні", false);
+      showError(null);
+    } else if (state.nbu || state.world) {
+      setStatus("частково оновлено", true);
+      showError(`Не вдалося оновити: ${errors.join(", ")}. Показано останні доступні дані.`);
+    } else {
+      setStatus("немає даних", true);
+      showError("Не вдалося отримати ціни. Перевірте з'єднання і натисніть «оновити».");
+    }
+
+    renderAll();
+    updateTimestamp();
+    btn.disabled = false;
+    btn.classList.remove("loading");
+  }
+
+  $("refreshBtn").addEventListener("click", () => refreshAll(true));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.lastGood && Date.now() - state.lastGood > REFRESH_MS) {
+      refreshAll(false);
+    }
+  });
+  setInterval(() => refreshAll(false), REFRESH_MS);
+
+  // ---------- boot ----------
+  loadCache();
+  initCalculator();       // populate proba options + listeners before any render touches them
+  renderAll();             // paint cached data (or skeleton placeholders) immediately
+  setStatus(state.nbu || state.world ? "останні збережені дані — оновлюю…" : "завантаження…", !!(state.nbu || state.world));
+  refreshAll(false);
+})();
+</script>
+</body>
+</html>
